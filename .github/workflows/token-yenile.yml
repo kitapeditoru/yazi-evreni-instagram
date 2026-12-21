@@ -1,0 +1,24 @@
+name: Instagram jetonunu yenile
+
+# Uzun ömürlü jeton 60 gün geçerlidir; bu iş her ay yeniler.
+on:
+  schedule:
+    - cron: "23 5 1 * *"   # her ayın 1'i
+  workflow_dispatch:
+
+jobs:
+  yenile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Jetonu yenile ve kaydet
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          YANIT=$(curl -sS --fail-with-body -G "https://graph.instagram.com/refresh_access_token" \
+            --data-urlencode "grant_type=ig_refresh_token" \
+            --data-urlencode "access_token=$IG_TOKEN")
+          YENI=$(echo "$YANIT" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+          echo "::add-mask::$YENI"
+          gh secret set IG_TOKEN --repo "${{ github.repository }}" --body "$YENI"
+          echo "Jeton yenilendi."

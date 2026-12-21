@@ -1,0 +1,52 @@
+name: Instagram paylaşımı
+
+on:
+  schedule:
+    - cron: "7 7 * * *"   # her gün 10:07 (Türkiye saati)
+  workflow_dispatch:       # Actions sekmesinden elle de çalıştırılabilir
+
+permissions:
+  contents: write
+
+concurrency: instagram-paylasim
+
+jobs:
+  paylas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pillow
+
+      - name: Sıradaki yazıyı hazırla
+        run: "[ -f bekleyen.json ] || python paylas.py hazirla"
+
+      - name: Görseli depoya yükle
+        run: |
+          git config user.name "yazi-evreni-bot"
+          git config user.email "yazi-evreni-bot@users.noreply.github.com"
+          git add gorseller bekleyen.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Kart görseli hazırlandı"
+            git push
+            sleep 30   # görselin herkese açık adreste görünmesi için
+          fi
+
+      - name: Instagram'da yayınla
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          GORSEL_TABAN: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}
+        run: python paylas.py yayinla
+
+      - name: Paylaşılanlar listesini kaydet
+        run: |
+          git add -A paylasilanlar.json bekleyen.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Instagram'da paylaşıldı"
+            git push
+          fi
