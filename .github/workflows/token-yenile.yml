@@ -2,8 +2,10 @@ name: Instagram jetonunu yenile
 
 # Uzun ömürlü jeton 60 gün geçerlidir; bu iş her ay yeniler.
 on:
-  schedule:
-    - cron: "23 5 1 * *"   # her ayın 1'i
+  # Zamanlayıcı kapalı: paylaşımlar ayrı, çalışan bir kurulumdan yapılıyor.
+  # Bu sistemi kullanmak için aşağıdaki satırları geri açın.
+  # schedule:
+  #   - cron: "23 5 1 * *"   # her ayın 1'i
   workflow_dispatch:
 
 jobs:
